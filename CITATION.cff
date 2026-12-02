@@ -9,6 +9,7 @@ authors:
 version: "1.0"
 date-released: "2026-12-02"
 license: MIT
+doi: "10.5281/zenodo.24753040"
 repository-code: "https://github.com/khr-circle/browser-facerec-benchmark"
 abstract: "Code, browser pages and aggregate results for 'Browser-Based Face Recognition on Low-Cost Phones: Accuracy, Robustness and Reviewer Load in Open-Set Screening'."
 keywords:
