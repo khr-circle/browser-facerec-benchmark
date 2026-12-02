@@ -70,7 +70,7 @@ The study used only public benchmark datasets and synthetic inputs, recruited no
 
 ## Citation
 
-Please cite the paper above and this repository. A `CITATION.cff` file is included; the archived release DOI will be added after deposit on Zenodo.
+Please cite the paper above and this repository. A `CITATION.cff` file is included; Archived release: https://doi.org/10.5281/zenodo.24753040
 
 ## Contact
 
