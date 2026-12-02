@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Face-recognition experiment runner</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { --bg:#f7f7f5; --card:#fff; --ink:#1d1d1b; --muted:#5f5e5a; --line:#d8d6cf; --accent:#2f5d8a; --ok:#2e7d32; --bad:#b3261e; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width:860px; margin:0 auto; padding:24px 16px 64px; }
+  h1 { font-size:22px; margin:0 0 4px; }
+  p.sub { color:var(--muted); margin:0 0 20px; }
+  section { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:16px; margin-bottom:14px; }
+  h2 { font-size:16px; margin:0 0 8px; }
+  button { font:inherit; padding:8px 14px; border-radius:6px; border:1px solid var(--accent); background:var(--accent); color:#fff; cursor:pointer; margin:4px 8px 4px 0; }
+  button.secondary { background:#fff; color:var(--accent); }
+  button:disabled { opacity:.45; cursor:not-allowed; }
+  .row { display:flex; flex-wrap:wrap; align-items:center; gap:4px; }
+  #status { font-weight:600; }
+  .ok { color:var(--ok); } .bad { color:var(--bad); } .muted { color:var(--muted); }
+  progress { width:100%; height:14px; }
+  pre { background:#f1f0ec; border-radius:6px; padding:10px; max-height:260px; overflow:auto; font-size:12.5px; white-space:pre-wrap; margin:8px 0 0; }
+  table { border-collapse:collapse; width:100%; font-size:14px; } td,th { border-bottom:1px solid var(--line); padding:4px 6px; text-align:left; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Face-recognition experiment runner</h1>
+  <p class="sub">Runs face-api.js (TensorFlow.js, WebGL) on the benchmark images and saves results into <code>runner/results</code>. Use Google Chrome or Microsoft Edge.</p>
+
+  <section>
+    <h2>1. Choose the dataset folder</h2>
+    <p class="muted">Select the <b>MissingPerson_dataset</b> folder (the one that contains <code>runner</code>, <code>LFW_archive</code>, <code>calfw</code>, <code>cplfw</code> and your WIDER FACE folder, e.g. <code>Widerface</code>). Allow the browser to view and save changes when asked.</p>
+    <div class="row"><button id="pick">Choose folder</button><span id="status">No folder chosen</span></div>
+  </section>
+
+  <section>
+    <h2>2. Check files and speed</h2>
+    <div class="row">
+      <button id="check" disabled>Check files</button>
+      <button id="speed" class="secondary" disabled>Speed test (20 images)</button>
+    </div>
+    <div id="checkout"></div>
+  </section>
+
+  <section>
+    <h2>3. Run experiments</h2>
+    <p class="muted">Each task resumes where it stopped. Keep the computer plugged in and awake; you can close the tab and continue later.</p>
+    <div class="row">
+      <button id="all" disabled>Run all (E1 → E4 → E2)</button>
+      <button id="stop" class="secondary" disabled>Stop after current image</button>
+    </div>
+    <table id="tasks"></table>
+    <p id="now" class="muted"></p>
+    <progress id="bar" value="0" max="1"></progress>
+  </section>
+
+  <section>
+    <h2>Log</h2>
+    <pre id="log"></pre>
+  </section>
+</main>
+
+<script src="lists.js"></script>
+<script src="face-api.js"></script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const log = m => { const t = new Date().toLocaleTimeString(); $('log').textContent = `[${t}] ${m}\n` + $('log').textContent; };
+let root = null, runner = null, resultsDir = null, stopFlag = false, modelsReady = false, info = {};
+const tf = faceapi.tf;
+
+const TASKS = [
+  { id: 'e1_lfw', label: 'E1 – LFW (7,701 images)', list: () => LISTS.lfw, file: 'fa_lfw.jsonl', kind: 'e1' },
+  { id: 'e1_cplfw', label: 'E1 – CPLFW (5,984 images)', list: () => LISTS.cplfw, file: 'fa_cplfw.jsonl', kind: 'e1' },
+  { id: 'e1_calfw', label: 'E1 – CALFW (7,156 images)', list: () => LISTS.calfw, file: 'fa_calfw.jsonl', kind: 'e1' },
+  { id: 'e4', label: 'E4 – WIDER FACE bystander crops (4,816 faces)', list: () => LISTS.e4, file: 'fa_e4.jsonl', kind: 'e4' },
+  { id: 'e2', label: 'E2 – WIDER FACE detectors (3,226 images)', list: () => LISTS.wider, file: 'det_wider.jsonl', kind: 'e2' },
+  { id: 'e4_lfw', label: 'E4 – remaining LFW images (5,532 images)', list: () => LISTS.lfwx, file: 'fa_lfw_extra.jsonl', kind: 'e1' },
+  { id: 'e3', label: 'E3 – degraded images (52,049 images)', list: () => LISTS.e3, file: 'fa_e3.jsonl', kind: 'e1' },
+];
+const keyOf = (item) => typeof item === 'string' ? item : item.id;
+
+async function getDir(base, parts, create = false) { let d = base; for (const p of parts) d = await d.getDirectoryHandle(p, { create }); return d; }
+// WIDER FACE images may sit under any top-level folder whose name contains "wider"
+// (e.g. "wider", "Widerface", "WIDER_FACE"), at any depth up to 4, possibly with a
+// doubled WIDER_val folder. We look for the folder that holds "0--Parade".
+let widerImgDir = null;
+async function findWider() {
+  if (widerImgDir) return widerImgDir;
+  async function search(d, depth) {
+    try { await d.getDirectoryHandle('0--Parade'); return d; } catch {}
+    if (depth === 0) return null;
+    for await (const [n, h] of d.entries()) if (h.kind === 'directory' && !n.startsWith('.')) { const r = await search(h, depth - 1); if (r) return r; }
+    return null;
+  }
+  for await (const [n, h] of root.entries()) if (h.kind === 'directory' && /wider/i.test(n)) { const r = await search(h, 4); if (r) { widerImgDir = r; return r; } }
+  throw new Error('WIDER FACE images not found');
+}
+async function getFile(path) {
+  if (path.startsWith('wider/WIDER_val/images/')) {
+    const rest = path.slice('wider/WIDER_val/images/'.length).split('/');
+    const dir = await getDir(await findWider(), rest.slice(0, -1)); return (await dir.getFileHandle(rest.at(-1))).getFile();
+  }
+  const parts = path.split('/'); const dir = await getDir(root, parts.slice(0, -1));
+  return (await dir.getFileHandle(parts.at(-1))).getFile();
+}
+async function exists(path) { try { await getFile(path); return true; } catch { return false; } }
+async function readText(dir, name) { try { return await (await (await dir.getFileHandle(name)).getFile()).text(); } catch { return ''; } }
+async function appendLines(name, lines) {
+  const fh = await resultsDir.getFileHandle(name, { create: true }); const size = (await fh.getFile()).size;
+  const w = await fh.createWritable({ keepExistingData: true }); await w.seek(size); await w.write(lines.join('\n') + '\n'); await w.close();
+}
+
+async function loadModels() {
+  if (modelsReady) return;
+  await tf.setBackend('webgl'); await tf.ready();
+  const mdir = await getDir(runner, ['model']);
+  for (const [net, file] of [['ssdMobilenetv1', 'ssd_mobilenetv1_model'], ['tinyFaceDetector', 'tiny_face_detector_model'], ['faceLandmark68Net', 'face_landmark_68_model'], ['faceLandmark68TinyNet', 'face_landmark_68_tiny_model'], ['faceRecognitionNet', 'face_recognition_model']]) {
+    const man = JSON.parse(await (await (await mdir.getFileHandle(file + '-weights_manifest.json')).getFile()).text());
+    const buf = await (await (await mdir.getFileHandle(file + '.bin')).getFile()).arrayBuffer();
+    faceapi.nets[net].loadFromWeightMap(tf.io.decodeWeights(buf, man[0].weights));
+  }
+  const gl = document.createElement('canvas').getContext('webgl'); let gpu = 'unknown';
+  try { const ext = gl.getExtension('WEBGL_debug_renderer_info'); gpu = gl.getParameter(ext.UNMASKED_RENDERER_WEBGL); } catch {}
+  info = { tfjs: tf.version.tfjs, backend: tf.getBackend(), gpu, userAgent: navigator.userAgent, cores: navigator.hardwareConcurrency, started: new Date().toISOString() };
+  log(`Models loaded. TensorFlow.js ${info.tfjs}, backend ${info.backend}, GPU: ${gpu}`);
+  if (info.backend !== 'webgl') log('WARNING: WebGL is not available; results will be slow.');
+  await appendLines('meta.jsonl', [JSON.stringify(info)]);
+  modelsReady = true;
+}
+
+const loadImg = file => new Promise((res, rej) => { const u = URL.createObjectURL(file), im = new Image(); im.onload = () => { URL.revokeObjectURL(u); res(im); }; im.onerror = e => { URL.revokeObjectURL(u); rej(e); }; im.src = u; });
+const pick = (dets, w, h) => { if (!dets.length) return null; let best = null, bd = 1e18;
+  for (const d of dets) { const b = d.detection.box, cx = b.x + b.width / 2 - w / 2, cy = b.y + b.height / 2 - h / 2, dd = cx * cx + cy * cy; if (dd < bd) { bd = dd; best = d; } } return best; };
+const pack = (d, n) => d ? { n, score: d.detection.score, box: [d.detection.box.x, d.detection.box.y, d.detection.box.width, d.detection.box.height],
+  lm: d.landmarks.positions.map(p => [Math.round(p.x * 100) / 100, Math.round(p.y * 100) / 100]), desc: Array.from(d.descriptor) } : { n: 0 };
+async function recog(input, w, h) {
+  const a = await faceapi.detectAllFaces(input, new faceapi.SsdMobilenetv1Options({ minConfidence: 0.5 })).withFaceLandmarks().withFaceDescriptors();
+  const b = await faceapi.detectAllFaces(input, new faceapi.TinyFaceDetectorOptions({ inputSize: 416, scoreThreshold: 0.5 })).withFaceLandmarks(true).withFaceDescriptors();
+  return { ssd: pack(pick(a, w, h), a.length), tiny: pack(pick(b, w, h), b.length) };
+}
+const r2 = v => Math.round(v * 100) / 100;
+async function processItem(kind, item) {
+  if (kind === 'e1') { const im = await loadImg(await getFile(item)); return { img: item, w: im.naturalWidth, h: im.naturalHeight, ...(await recog(im, im.naturalWidth, im.naturalHeight)) }; }
+  if (kind === 'e4') {
+    const im = await loadImg(await getFile(item.img)); const [x, y, w, h] = item.crop;
+    const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(im, x, y, w, h, 0, 0, w, h);
+    return { id: item.id, img: item.img, crop: item.crop, w, h, ...(await recog(c, w, h)) };
+  }
+  if (kind === 'e2') {
+    const im = await loadImg(await getFile(item)); const out = { img: item, w: im.naturalWidth, h: im.naturalHeight };
+    const box = d => [r2(d.box.x), r2(d.box.y), r2(d.box.width), r2(d.box.height), Math.round(d.score * 1e4) / 1e4];
+    out.ssd = (await faceapi.detectAllFaces(im, new faceapi.SsdMobilenetv1Options({ minConfidence: 0.05, maxResults: 1000 }))).map(box);
+    for (const s of [224, 320, 416, 608]) out['tiny' + s] = (await faceapi.detectAllFaces(im, new faceapi.TinyFaceDetectorOptions({ inputSize: s, scoreThreshold: 0.05 }))).map(box);
+    return out;
+  }
+}
+
+async function counts() {
+  const rows = [];
+  for (const t of TASKS) { const txt = await readText(resultsDir, t.file); const done = txt ? txt.split('\n').filter(Boolean).length : 0; rows.push([t, done, t.list().length]); }
+  $('tasks').innerHTML = '<tr><th>Task</th><th>Done</th><th>Total</th></tr>' + rows.map(([t, d, n]) => `<tr><td>${t.label}</td><td class="${d >= n ? 'ok' : ''}">${d.toLocaleString()}</td><td>${n.toLocaleString()}</td></tr>`).join('');
+  return rows;
+}
+
+async function runTask(t) {
+  const txt = await readText(resultsDir, t.file);
+  const done = new Set(txt.split('\n').filter(Boolean).map(l => { try { const j = JSON.parse(l); return j.id || j.img; } catch { return null; } }));
+  const todo = t.list().filter(i => !done.has(keyOf(i)));
+  log(`${t.label}: ${done.size} done, ${todo.length} to go`);
+  let buf = [], k = 0; const t0 = performance.now();
+  for (const item of todo) {
+    if (stopFlag) break;
+    let r; try { r = await processItem(t.kind, item); } catch (e) { r = { [t.kind === 'e4' ? 'id' : 'img']: keyOf(item), error: String(e).slice(0, 200) }; if (t.kind === 'e4') r.img = item.img; }
+    buf.push(JSON.stringify(r)); k++;
+    if (buf.length >= 25) { await appendLines(t.file, buf); buf = []; }
+    if (k % 5 === 0 || k === todo.length) {
+      const s = (performance.now() - t0) / 1000 / k, left = (todo.length - k) * s;
+      $('now').textContent = `${t.label}: ${k.toLocaleString()} of ${todo.length.toLocaleString()} · ${s.toFixed(2)} s per item · about ${(left / 3600).toFixed(1)} h left in this task`;
+      $('bar').value = k / todo.length;
+    }
+  }
+  if (buf.length) await appendLines(t.file, buf);
+  await counts();
+  return !stopFlag;
+}
+
+$('pick').onclick = async () => {
+  try {
+    root = await window.showDirectoryPicker({ mode: 'readwrite' });
+    runner = await root.getDirectoryHandle('runner'); resultsDir = await getDir(runner, ['results'], true);
+    $('status').innerHTML = `<span class="ok">Folder chosen: ${root.name}</span>`;
+    ['check', 'speed', 'all'].forEach(i => $(i).disabled = false); await counts();
+  } catch (e) { $('status').innerHTML = `<span class="bad">Could not open the folder. Choose MissingPerson_dataset, which must contain the runner folder. (${e.message})</span>`; }
+};
+
+$('check').onclick = async () => {
+  $('checkout').innerHTML = '<p class="muted">Checking… this can take a minute.</p>';
+  const groups = { 'LFW': LISTS.lfw, 'CALFW': LISTS.calfw, 'CPLFW': LISTS.cplfw, 'WIDER FACE validation': LISTS.wider, 'LFW (remaining images)': LISTS.lfwx, 'E3 degraded images': LISTS.e3 };
+  let html = '<table><tr><th>Dataset</th><th>Files found</th><th>Missing (first one)</th></tr>';
+  for (const [g, l] of Object.entries(groups)) {
+    let miss = 0, first = '';
+    for (const p of l) { if (!(await exists(p))) { miss++; if (!first) first = p; } }
+    html += `<tr><td>${g}</td><td class="${miss ? 'bad' : 'ok'}">${(l.length - miss).toLocaleString()} of ${l.length.toLocaleString()}</td><td>${first ? '<code>' + first + '</code>' : '—'}</td></tr>`;
+    log(`${g}: ${l.length - miss}/${l.length} found${first ? '; first missing ' + first : ''}`);
+  }
+  $('checkout').innerHTML = html + '</table>';
+};
+
+$('speed').onclick = async () => {
+  $('speed').disabled = true; try {
+    await loadModels(); const imgs = LISTS.lfw.slice(0, 20); await processItem('e1', imgs[0]);
+    const t0 = performance.now(); for (const p of imgs) await processItem('e1', p); const s = (performance.now() - t0) / 1000 / imgs.length;
+    const hrs = (20838 + 4816) * s / 3600;
+    $('checkout').innerHTML = `<p><b>${s.toFixed(2)} s per image</b> (both face-api.js set-ups). E1 + E4 would take about <b>${hrs.toFixed(1)} hours</b>; E2 adds roughly a similar amount per image. For comparison, the cloud workspace takes 3.9 s per image.</p>`;
+    log(`Speed test: ${s.toFixed(3)} s/image on ${info.gpu}`); await appendLines('meta.jsonl', [JSON.stringify({ speedtest_s_per_image: s, gpu: info.gpu, at: new Date().toISOString() })]);
+  } catch (e) { log('Speed test failed: ' + e.message); } $('speed').disabled = false;
+};
+
+$('all').onclick = async () => {
+  stopFlag = false; $('all').disabled = true; $('stop').disabled = false;
+  let lock = null; try { lock = await navigator.wakeLock.request('screen'); } catch {}
+  try { await loadModels(); for (const t of TASKS) { if (!(await runTask(t))) break; } log(stopFlag ? 'Stopped. Press Run all to resume.' : 'All tasks finished. Send the files in runner/results.'); }
+  catch (e) { log('Error: ' + e.message); }
+  try { lock && lock.release(); } catch {}
+  $('all').disabled = false; $('stop').disabled = true; $('now').textContent = '';
+};
+$('stop').onclick = () => { stopFlag = true; log('Stopping after the current image…'); };
+</script>
+</body>
+</html>
