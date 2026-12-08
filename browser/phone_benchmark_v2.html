@@ -1,0 +1,547 @@
+<title>Phone Speed Benchmark</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout: one narrow column sized for a phone held in one hand; controls first, results below. */
+:root {
+  --bg: #f4f6f8; --panel: #ffffff; --fg: #17202a; --muted: #5b6672; --line: #d6dce2;
+  --accent: #0f6e78; --accent-fg: #ffffff; --ok: #1e7a3c; --warn: #9a5b00; --bad: #b3261e;
+  --sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #111619; --panel: #1a2125; --fg: #e5ebef; --muted: #9aa6af; --line: #2f3a40;
+  --accent: #4fb3bd; --accent-fg: #0b1214; --ok: #6fcf8a; --warn: #e3a64a; --bad: #f08a80; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #111619; --panel: #1a2125; --fg: #e5ebef; --muted: #9aa6af; --line: #2f3a40;
+  --accent: #4fb3bd; --accent-fg: #0b1214; --ok: #6fcf8a; --warn: #e3a64a; --bad: #f08a80; color-scheme: dark }
+body { background: var(--bg); color: var(--fg); font-family: var(--sans); font-size: 15px; line-height: 1.5;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 20px 40px; }
+main { max-width: 640px; margin: 0 auto; display: grid; gap: 18px; }
+h1 { font-size: 1.5rem; margin: 0; text-wrap: balance; letter-spacing: -0.01em; }
+h2 { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin: 0 0 8px; }
+h3 { font-size: 0.95rem; margin: 6px 0 0; }
+p { margin: 0; }
+.lead { color: var(--muted); }
+section { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px; display: grid; gap: 12px; min-width: 0; }
+ol { margin: 0; padding-left: 1.2em; display: grid; gap: 4px; }
+label { display: grid; gap: 4px; font-weight: 600; font-size: 0.9rem; }
+input[type=text], select { font: inherit; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--fg); }
+.check { display: flex; gap: 10px; align-items: flex-start; font-weight: 400; }
+.check input { margin-top: 4px; width: 18px; height: 18px; flex: none; }
+.check small { display: block; color: var(--muted); font-size: 0.82rem; }
+.row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+button { font: inherit; font-weight: 600; padding: 12px 18px; border-radius: 8px; border: 1px solid var(--accent); background: var(--accent); color: var(--accent-fg); cursor: pointer; }
+button.secondary { background: transparent; color: var(--accent); }
+button:disabled { opacity: 0.5; cursor: default; }
+button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+#status { font-family: var(--mono); font-size: 0.85rem; color: var(--muted); white-space: pre-wrap; min-height: 1.5em; }
+progress { width: 100%; height: 10px; accent-color: var(--accent); }
+.tablewrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; font-size: 0.88rem; }
+th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+td.num, th.num { text-align: right; }
+.pill { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 0.8rem; font-weight: 600; border: 1px solid currentColor; }
+.ok { color: var(--ok); } .warn { color: var(--warn); } .bad { color: var(--bad); }
+textarea { width: 100%; box-sizing: border-box; min-height: 160px; font-family: var(--mono); font-size: 0.75rem; background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: 8px; padding: 8px; }
+.muted { color: var(--muted); font-size: 0.85rem; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/dist/face-api.js"></script>
+
+<main>
+  <header style="display:grid;gap:6px">
+    <h1>Phone Speed Benchmark</h1>
+    <p class="lead">Experiment E7, version 2. Measures how long the two in-browser face-recognition candidates take on this phone: the November test again, complete runs on 24 real photographs, other processing engines and a 10-minute sustained run. No camera is used and nothing leaves the phone except the results file you choose to send.</p>
+  </header>
+
+  <section aria-labelledby="before">
+    <h2 id="before">Before you start</h2>
+    <ol>
+      <li>Battery above 50%. If you can, leave the phone unplugged so the battery drop during the 10-minute run can be recorded.</li>
+      <li>Close other apps. Use Wi-Fi or data you are happy to spend about 30&nbsp;MB on.</li>
+      <li>Keep this page on screen until it finishes. With every test ticked it takes about 30 minutes on a budget phone and 15 minutes on a fast one. Do not switch apps or lock the phone.</li>
+    </ol>
+  </section>
+
+  <section aria-labelledby="setup">
+    <h2 id="setup">This phone</h2>
+    <label for="phone">Phone model <input type="text" id="phone" list="known" placeholder="e.g. Symphony Z30" autocomplete="off"></label>
+    <datalist id="known"><option value="Symphony Z30"><option value="Redmi Note 12"><option value="Honor X9b"><option value="iPhone 14 Pro"></datalist>
+    <label for="tier">Price range
+      <select id="tier"><option value="">Choose…</option><option value="budget">Budget (under about BDT 15,000)</option><option value="lower-mid">Lower mid-range (BDT 15,000–30,000)</option><option value="mid">Mid-range (BDT 30,000–60,000)</option><option value="upper">Above BDT 60,000</option></select>
+    </label>
+    <fieldset style="border:0;padding:0;margin:0;display:grid;gap:10px">
+      <legend class="muted" style="margin-bottom:6px">Tests to run (budget-phone times)</legend>
+      <label class="check"><input type="checkbox" id="t1" checked><span>1. The November test again<small>Same synthetic test as before, graphics chip. About 4 min.</small></span></label>
+      <label class="check"><input type="checkbox" id="t2" checked><span>2. Real photographs, selected pipeline<small>24 photos, 3 passes, MobileFaceNet with the Tiny detector. About 2 min.</small></span></label>
+      <label class="check"><input type="checkbox" id="t3" checked><span>3. Real photographs, SSD detector<small>The same photos, 3 passes, MobileFaceNet with SSD. About 8 min.</small></span></label>
+      <label class="check"><input type="checkbox" id="t4" checked><span>4. Camera-size photo<small>Decoding and shrinking one 12-megapixel photo. Under 1 min.</small></span></label>
+      <label class="check"><input type="checkbox" id="t5" checked><span>5. Other engines: WebGPU and WebAssembly<small>Test 1 repeated on each engine the phone supports. About 5 min.</small></span></label>
+      <label class="check"><input type="checkbox" id="t6" checked><span>6. 10-minute sustained run<small>The selected pipeline on one photo, again and again. 10 min.</small></span></label>
+    </fieldset>
+    <div class="row"><button id="run" type="button">Run selected tests</button><button id="stop" type="button" class="secondary" disabled>Stop</button></div>
+    <progress id="prog" max="1" value="0" hidden></progress>
+    <div id="status" role="status" aria-live="polite">Loading…</div>
+    <div id="resume" class="row" hidden><button id="showlast" type="button" class="secondary">Show results saved from the last run</button></div>
+  </section>
+
+  <section aria-labelledby="res" id="results" hidden>
+    <h2 id="res">Results</h2>
+    <div id="summary"></div>
+  </section>
+
+  <section aria-labelledby="send" id="sendbox" hidden>
+    <h2 id="send">Send the results</h2>
+    <p>Save the results file and attach it in the chat with Claude, or copy the text and paste it there.</p>
+    <div class="row"><button id="save" type="button" hidden>Save results file</button><button id="copy" type="button" class="secondary">Copy results</button><span id="copied" class="muted" role="status"></span></div>
+    <textarea id="json" readonly aria-label="Results as text"></textarea>
+  </section>
+  <p class="muted" style="font-size:12px;margin-top:28px">Test photographs: 26 images from the WIDER FACE validation set (S. Yang, P. Luo, C. C. Loy and X. Tang, &ldquo;WIDER FACE: A Face Detection Benchmark&rdquo;, CVPR 2016; <a href="http://shuoyang1213.me/WIDERFACE/">shuoyang1213.me/WIDERFACE</a>), resized for this benchmark (one enlarged to 12 megapixels), used for non-commercial research under the dataset&rsquo;s licence, CC BY-NC-ND 4.0.</p>
+</main>
+
+<script>
+// MobileFaceNet (C2) interpreter for TensorFlow.js — same code as page versions 1.1 and 1.2 (validated against OpenCV), plus dispose().
+(function (global) {
+  async function loadMBF(tf, base, fetchBuf) {
+    const g = await (await fetch(base + 'graph.json')).json();
+    const buf = new Float32Array(await fetchBuf(base + 'weights.wasm'));
+    const raw = (k) => { const e = g.init[k]; return tf.tensor(buf.subarray(e.offset, e.offset + e.n), e.shape); };
+    const W = {};
+    for (const n of g.nodes) {
+      if (n.op === 'Conv') {
+        const w = raw(n.in[1]); const [O, I] = w.shape; const grp = n.attr.group || 1;
+        if (grp === 1) W[n.name] = { w: tf.transpose(w, [2, 3, 1, 0]), dw: false };
+        else { const [, , kh, kw] = w.shape, mult = O / grp;
+          W[n.name] = { w: tf.transpose(w.reshape([grp, mult, I, kh, kw]), [3, 4, 0, 2, 1]).reshape([kh, kw, grp * I, mult]), dw: true, grp, I, mult }; }
+        W[n.name].b = n.in[2] ? raw(n.in[2]) : null; w.dispose();
+      } else if (n.op === 'PRelu') { const a = raw(n.in[1]); W[n.name] = { a: a.reshape([a.size]) }; a.dispose(); }
+      else if (n.op === 'Gemm') { const w = raw(n.in[1]); W[n.name] = { w: n.attr.transB ? tf.transpose(w) : w.clone(), b: raw(n.in[2]) }; w.dispose(); }
+      else if (n.op === 'BatchNormalization') { const [s, b, m, v] = n.in.slice(1).map(raw); const eps = n.attr.epsilon ?? 1e-5;
+        const k = tf.div(s, tf.sqrt(tf.add(v, eps))); W[n.name] = { k, c: tf.sub(b, tf.mul(m, k)) }; [s, b, m, v].forEach(t => t.dispose()); }
+    }
+    function forward(x) {
+      return tf.tidy(() => {
+        const T = { [g.inputs[0]]: tf.div(tf.sub(x, 127.5), 127.5) };
+        for (const n of g.nodes) {
+          const a = T[n.in[0]], p = W[n.name]; let y;
+          if (n.op === 'Conv') {
+            const [pt, pl, pb, pr] = n.attr.pads || [0, 0, 0, 0]; const s = n.attr.strides || [1, 1];
+            const xp = (pt || pl || pb || pr) ? tf.pad(a, [[0, 0], [pt, pb], [pl, pr], [0, 0]]) : a;
+            if (!p.dw) y = tf.conv2d(xp, p.w, s, 'valid');
+            else { y = tf.depthwiseConv2d(xp, p.w, s, 'valid');
+              if (p.I > 1) { const [N, H, Wd] = y.shape; y = tf.sum(y.reshape([N, H, Wd, p.grp, p.I, p.mult]), 4).reshape([N, H, Wd, p.grp * p.mult]); } }
+            if (p.b) y = tf.add(y, p.b);
+          } else if (n.op === 'PRelu') y = tf.prelu(a, p.a);
+          else if (n.op === 'Add') y = tf.add(a, T[n.in[1]]);
+          else if (n.op === 'Flatten') y = tf.transpose(a, [0, 3, 1, 2]).reshape([a.shape[0], -1]);
+          else if (n.op === 'Gemm') y = tf.add(tf.matMul(a, p.w), p.b);
+          else if (n.op === 'BatchNormalization') y = tf.add(tf.mul(a, p.k), p.c);
+          else throw new Error('unsupported op ' + n.op);
+          T[n.out[0]] = y;
+        }
+        const out = T[g.outputs[0]]; return tf.div(out, tf.norm(out, 2, 1, true));
+      });
+    }
+    function dispose() { for (const p of Object.values(W)) for (const v of Object.values(p)) if (v && typeof v.dispose === 'function') v.dispose(); }
+    return { forward, dispose };
+  }
+  global.loadMBF = loadMBF;
+})(window);
+
+const PAGE_VERSION = 'e7-2.0 (2026-12-05)';
+const PHOTOS = [{"id":"p01","f":"photos/p01.jpg","wider":"2--Demonstration/2_Demonstration_Demonstration_Or_Protest_2_441.jpg","ssd_ref":13,"tiny_ref":0},{"id":"p02","f":"photos/p02.jpg","wider":"50--Celebration_Or_Party/50_Celebration_Or_Party_houseparty_50_679.jpg","ssd_ref":4,"tiny_ref":4},{"id":"p03","f":"photos/p03.jpg","wider":"16--Award_Ceremony/16_Award_Ceremony_Awards_Ceremony_16_569.jpg","ssd_ref":6,"tiny_ref":5},{"id":"p04","f":"photos/p04.jpg","wider":"0--Parade/0_Parade_Parade_0_960.jpg","ssd_ref":4,"tiny_ref":3},{"id":"p05","f":"photos/p05.jpg","wider":"35--Basketball/35_Basketball_basketballgame_ball_35_201.jpg","ssd_ref":12,"tiny_ref":8},{"id":"p06","f":"photos/p06.jpg","wider":"12--Group/12_Group_Group_12_Group_Group_12_80.jpg","ssd_ref":20,"tiny_ref":0},{"id":"p07","f":"photos/p07.jpg","wider":"12--Group/12_Group_Group_12_Group_Group_12_522.jpg","ssd_ref":15,"tiny_ref":0},{"id":"p08","f":"photos/p08.jpg","wider":"1--Handshaking/1_Handshaking_Handshaking_1_313.jpg","ssd_ref":2,"tiny_ref":2},{"id":"p09","f":"photos/p09.jpg","wider":"12--Group/12_Group_Team_Organized_Group_12_Group_Team_Organized_Group_12_500.jpg","ssd_ref":3,"tiny_ref":1},{"id":"p10","f":"photos/p10.jpg","wider":"32--Worker_Laborer/32_Worker_Laborer_Worker_Laborer_32_530.jpg","ssd_ref":1,"tiny_ref":2},{"id":"p11","f":"photos/p11.jpg","wider":"18--Concerts/18_Concerts_Concerts_18_1038.jpg","ssd_ref":8,"tiny_ref":7},{"id":"p12","f":"photos/p12.jpg","wider":"57--Angler/57_Angler_peoplefishing_57_1009.jpg","ssd_ref":7,"tiny_ref":5},{"id":"p13","f":"photos/p13.jpg","wider":"12--Group/12_Group_Team_Organized_Group_12_Group_Team_Organized_Group_12_653.jpg","ssd_ref":14,"tiny_ref":0},{"id":"p14","f":"photos/p14.jpg","wider":"12--Group/12_Group_Group_12_Group_Group_12_28.jpg","ssd_ref":20,"tiny_ref":0},{"id":"p15","f":"photos/p15.jpg","wider":"2--Demonstration/2_Demonstration_Demonstration_Or_Protest_2_617.jpg","ssd_ref":5,"tiny_ref":0},{"id":"p16","f":"photos/p16.jpg","wider":"2--Demonstration/2_Demonstration_Demonstrators_2_488.jpg","ssd_ref":2,"tiny_ref":2},{"id":"p17","f":"photos/p17.jpg","wider":"16--Award_Ceremony/16_Award_Ceremony_Awards_Ceremony_16_85.jpg","ssd_ref":4,"tiny_ref":0},{"id":"p18","f":"photos/p18.jpg","wider":"50--Celebration_Or_Party/50_Celebration_Or_Party_houseparty_50_17.jpg","ssd_ref":11,"tiny_ref":4},{"id":"p19","f":"photos/p19.jpg","wider":"13--Interview/13_Interview_Interview_Sequences_13_2.jpg","ssd_ref":9,"tiny_ref":1},{"id":"p20","f":"photos/p20.jpg","wider":"2--Demonstration/2_Demonstration_Protesters_2_46.jpg","ssd_ref":17,"tiny_ref":5},{"id":"p21","f":"photos/p21.jpg","wider":"12--Group/12_Group_Large_Group_12_Group_Large_Group_12_43.jpg","ssd_ref":20,"tiny_ref":0},{"id":"p22","f":"photos/p22.jpg","wider":"12--Group/12_Group_Team_Organized_Group_12_Group_Team_Organized_Group_12_458.jpg","ssd_ref":15,"tiny_ref":0},{"id":"p23","f":"photos/p23.jpg","wider":"8--Election_Campain/8_Election_Campain_Election_Campaign_8_498.jpg","ssd_ref":10,"tiny_ref":4},{"id":"p24","f":"photos/p24.jpg","wider":"13--Interview/13_Interview_Interview_Sequences_13_152.jpg","ssd_ref":1,"tiny_ref":2}];   // WIDER FACE validation images (non-commercial research use), longest side 640 px; *_ref = faces this page's pipeline found in headless Chromium 158
+const BIG_PHOTO = 'photos/camera_12mp.jpg';
+const SUSTAINED_PHOTO = 'photos/p_sustained.jpg';
+const NOVEMBER = {   // per-face medians (ms) from page versions 1.1/1.2, 17 Nov 2026, graphics chip
+  'symphony z30': { page: 'e7-1.2', c1_ssd: 2197.5, c2_ssd: 2219.8, c1_tiny: 859.9, c2_tiny: 882.2 },
+  'redmi note 12': { page: 'e7-1.1', c1_ssd: 698.2, c2_ssd: 723.3, c1_tiny: 316.0 },
+  'honor x9b': { page: 'e7-1.1', c1_ssd: 340.4, c2_ssd: 372.3, c1_tiny: 189.3 },
+  'iphone 14 pro': { page: 'e7-1.2', c1_ssd: 94.5, c2_ssd: 102.5, c1_tiny: 72.0, c2_tiny: 80.0 },
+};
+const WEBGPU_URLS = ['https://cdn.jsdelivr.net/npm/@tensorflow/tfjs-backend-webgpu@4.22.0', 'https://cdn.jsdelivr.net/npm/@tensorflow/tfjs-backend-webgpu@4.22.0/dist/tf-backend-webgpu.min.js'];
+const WASM_FILES = { 'tfjs-backend-wasm.wasm': 'tfjs/tfjs-backend-wasm.wasm', 'tfjs-backend-wasm-simd.wasm': 'tfjs/tfjs-backend-wasm-simd.wasm', 'tfjs-backend-wasm-threaded-simd.wasm': 'tfjs/tfjs-backend-wasm-threaded-simd.wasm' };
+const ARCFACE = [[38.2946, 51.6963], [73.5318, 51.5014], [56.0252, 71.7366], [41.5493, 92.3655], [70.7299, 92.2041]];
+
+const $ = (id) => document.getElementById(id);
+const status = (t) => { $('status').textContent = t; };
+const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+const esc = (s) => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const r1 = (v) => (v == null || !isFinite(v)) ? null : +v.toFixed(1);
+const FILES = {
+  'C1 detector (SSD MobileNet V1)': ['model/ssd_mobilenetv1_model-weights_manifest.json', 'model/ssd_mobilenetv1_model.wasm'],
+  'Landmarks (68-point)': ['model/face_landmark_68_model-weights_manifest.json', 'model/face_landmark_68_model.wasm'],
+  'C1 descriptor network': ['model/face_recognition_model-weights_manifest.json', 'model/face_recognition_model.wasm'],
+  'Tiny Face Detector': ['model/tiny_face_detector_model-weights_manifest.json', 'model/tiny_face_detector_model.wasm'],
+  'Landmarks (68-point, tiny)': ['model/face_landmark_68_tiny_model-weights_manifest.json', 'model/face_landmark_68_tiny_model.wasm'],
+  'C2 descriptor network (MobileFaceNet)': ['mbf/graph.json', 'mbf/weights.wasm'],
+};
+const cacheBuf = {};
+const fetchLog = [];
+async function fetchBuf(u) {
+  if (cacheBuf[u]) return cacheBuf[u];
+  const tries = [[u, {}], [new URL(u, document.baseURI).href, {}], [u, { cache: 'reload' }]];
+  let last = null;
+  for (const [url, opt] of tries) {
+    try { const r = await fetch(url, opt); if (!r.ok) { last = 'HTTP ' + r.status; fetchLog.push(url + ' -> ' + last); continue; }
+      return (cacheBuf[u] = await r.arrayBuffer()); }
+    catch (e) { last = String(e && e.message || e); fetchLog.push(url + ' -> ' + last); }
+  }
+  throw new Error('Could not download ' + u + ' (' + last + ')');
+}
+const blobOf = (u) => new Blob([cacheBuf[u]], { type: 'image/jpeg' });
+
+function gpuInfo() {
+  try { const c = document.createElement('canvas'); const gl = c.getContext('webgl2') || c.getContext('webgl'); if (!gl) return 'no WebGL';
+    const ext = gl.getExtension('WEBGL_debug_renderer_info'); return ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER); } catch (e) { return 'unknown'; }
+}
+// Test 1 timing: exactly as in page versions 1.1 and 1.2 (median of 10 timed runs after 2 warm-up runs)
+async function timeIt(fn, n = 10, warm = 2) {
+  for (let i = 0; i < warm; i++) await fn();
+  const t = []; for (let i = 0; i < n; i++) { const s = performance.now(); await fn(); t.push(performance.now() - s); await sleep(0); }
+  t.sort((a, b) => a - b); const q = (p) => t[Math.min(t.length - 1, Math.floor(p * (t.length - 1) + 0.5))];
+  return { median: +(((t[4] + t[5]) / 2).toFixed(1)), p25: +q(0.25).toFixed(1), p75: +q(0.75).toFixed(1), min: +t[0].toFixed(1), max: +t[t.length - 1].toFixed(1), n };
+}
+function stats(a) {
+  if (!a.length) return null; const t = [...a].sort((x, y) => x - y); const n = t.length;
+  const q = (p) => { const i = p * (n - 1), lo = Math.floor(i), hi = Math.ceil(i); return t[lo] + (t[hi] - t[lo]) * (i - lo); };
+  return { n, median: r1(q(0.5)), p95: r1(q(0.95)), p99: r1(q(0.99)), min: r1(t[0]), max: r1(t[n - 1]), mean: r1(t.reduce((s, v) => s + v, 0) / n) };
+}
+
+// ---------- models on the current backend ----------
+const nets = () => faceapi.nets;
+let cur = { backend: null, mbf: null };
+function disposeModels() {
+  for (const n of [nets().ssdMobilenetv1, nets().faceLandmark68Net, nets().faceLandmark68TinyNet, nets().faceRecognitionNet, nets().tinyFaceDetector]) { try { if (n.isLoaded) n.dispose(); } catch (e) {} }
+  try { cur.mbf && cur.mbf.dispose(); } catch (e) {}
+  cur = { backend: null, mbf: null };
+}
+async function loadModels() {
+  const n = nets();
+  await n.ssdMobilenetv1.loadFromUri('model'); await n.faceLandmark68Net.loadFromUri('model'); await n.faceLandmark68TinyNet.loadFromUri('model');
+  await n.faceRecognitionNet.loadFromUri('model'); await n.tinyFaceDetector.loadFromUri('model');
+  cur.mbf = await loadMBF(faceapi.tf, 'mbf/', fetchBuf); cur.backend = faceapi.tf.getBackend();
+  return cur.mbf;
+}
+
+// ---------- test 1 (and test 5): synthetic stage benchmark, protocol unchanged from 1.2 ----------
+async function benchBackend(backend, report, tolerant = false) {
+  const tf = faceapi.tf;
+  status(`Starting ${backend}…`);
+  const t0 = performance.now(); const ok = await tf.setBackend(backend); await tf.ready();
+  if (!ok || tf.getBackend() !== backend) return { backend, error: 'backend not available' };
+  disposeModels(); const tInit = performance.now();
+  const mbf = await loadModels(); const N = nets();
+  const loadMs = performance.now() - tInit;
+  const photo = tf.randomUniform([1, 480, 640, 3], 0, 255, 'float32', 7);
+  const face150 = tf.randomUniform([1, 150, 150, 3], 0, 255, 'float32', 11);
+  const face112 = tf.randomUniform([1, 112, 112, 3], 0, 255, 'float32', 13);
+  const ssdOpt = new faceapi.SsdMobilenetv1Options({ minConfidence: 0.5 });
+  const tinyOpt = new faceapi.TinyFaceDetectorOptions({ inputSize: 416, scoreThreshold: 0.5 });
+  report.stageNow = backend + ': first inference'; const tFirst = performance.now(); await N.ssdMobilenetv1.locateFaces(photo, ssdOpt); await N.faceLandmark68Net.detectLandmarks(face150);
+  (await N.faceRecognitionNet.computeFaceDescriptor(face150)); const e = mbf.forward(face112); await e.data(); e.dispose();
+  const firstMs = performance.now() - tFirst;
+  const M = [[0.62, 0.05, -150], [-0.05, 0.62, -90]];
+  const tr = tf.tensor2d([[M[0][0], M[0][1], M[0][2], M[1][0], M[1][1], M[1][2], 0, 0]]);
+  const S = {};
+  const stage = async (name, fn) => { status(`${backend}: ${name}…`); report.stageNow = backend + ': ' + name;
+    if (!tolerant) { S[name] = await timeIt(fn); return; }
+    try { S[name] = await timeIt(fn); } catch (err) { S[name] = { error: String(err && err.message || err).slice(0, 160) }; } };
+  await stage('ssd_detect_640x480', async () => { const r = await N.ssdMobilenetv1.locateFaces(photo, ssdOpt); });
+  await stage('tiny_detect_416', async () => { await N.tinyFaceDetector.locateFaces(photo, tinyOpt); });
+  await stage('landmarks68', async () => { const r = await N.faceLandmark68Net.detectLandmarks(face150); });
+  await stage('landmarks68_tiny', async () => { const r = await N.faceLandmark68TinyNet.detectLandmarks(face150); });
+  await stage('c1_descriptor', async () => { await N.faceRecognitionNet.computeFaceDescriptor(face150); });
+  await stage('c2_align_112', async () => { const a = tf.image.transform(photo, tr, 'bilinear', 'constant', 0, [112, 112]); await a.data(); a.dispose(); });
+  await stage('c2_descriptor', async () => { const d = mbf.forward(face112); await d.data(); d.dispose(); });
+  const mem = tf.memory();
+  [photo, face150, face112, tr].forEach(t => t.dispose());
+  const m = (k) => S[k] && S[k].median != null ? S[k].median : NaN;
+  const perFace = { c1_ssd: r1(m('ssd_detect_640x480') + m('landmarks68') + m('c1_descriptor')),
+                    c2_ssd: r1(m('ssd_detect_640x480') + m('landmarks68') + m('c2_align_112') + m('c2_descriptor')),
+                    c1_tiny: r1(m('tiny_detect_416') + m('landmarks68_tiny') + m('c1_descriptor')),
+                    c2_tiny: r1(m('tiny_detect_416') + m('landmarks68_tiny') + m('c2_align_112') + m('c2_descriptor')) };
+  const extra = {};
+  if (backend === 'wasm') { try { extra.wasm = { simd: tf.env().getBool('WASM_HAS_SIMD_SUPPORT'), threads: tf.env().getBool('WASM_HAS_MULTITHREAD_SUPPORT'), crossOriginIsolated: !!self.crossOriginIsolated }; } catch (err) {} }
+  return { backend, setup_ms: r1(tInit - t0), model_load_ms: r1(loadMs), first_inference_ms: r1(firstMs), stages: S, per_face_ms: perFace,
+           tf_memory_mb: r1(mem.numBytes / 1e6), gpu_memory_mb: mem.numBytesInGPU != null ? r1(mem.numBytesInGPU / 1e6) : null, ...extra };
+}
+
+// WebGL: if the phone's graphics driver rejects a shader, retry with simpler TensorFlow.js WebGL settings (as in 1.2)
+const GL_VARIANTS = [{}, { WEBGL_PACK: false }, { WEBGL_PACK: false, WEBGL_VERSION: 1 }, { WEBGL_PACK: false, WEBGL_VERSION: 1, WEBGL_RENDER_FLOAT32_ENABLED: false }];
+let glFlags; // undefined = not probed, null = WebGL unusable
+function resetWebGL(v) {
+  const tf = faceapi.tf; const wf = tf.engine().registryFactory.webgl;
+  try { tf.removeBackend('webgl'); } catch (e) {} tf.registerBackend('webgl', wf.factory, wf.priority);
+  for (const [k, x] of Object.entries(v)) tf.env().set(k, x);
+}
+async function useWebGL(rep) {
+  const tf = faceapi.tf;
+  if (glFlags === null) throw new Error('WebGL unusable on this phone');
+  if (cur.backend === 'webgl' && tf.getBackend() === 'webgl') return cur.mbf;
+  const list = glFlags === undefined ? GL_VARIANTS : [glFlags];
+  for (const v of list) {
+    try {
+      if (glFlags === undefined && v !== GL_VARIANTS[0]) resetWebGL(v);
+      const ok = await tf.setBackend('webgl'); await tf.ready(); if (!ok || tf.getBackend() !== 'webgl') throw new Error('backend not available');
+      disposeModels(); const mbf = await loadModels();
+      const p = tf.randomUniform([1, 240, 320, 3], 0, 255, 'float32', 3); await nets().tinyFaceDetector.locateFaces(p, new faceapi.TinyFaceDetectorOptions({ inputSize: 416, scoreThreshold: 0.5 }));
+      const f = tf.randomUniform([1, 112, 112, 3], 0, 255, 'float32', 5); const d = mbf.forward(f); await d.data(); [p, f, d].forEach(t => t.dispose());
+      glFlags = v; return mbf;
+    } catch (e) { (rep.webgl_attempts = rep.webgl_attempts || []).push({ flags: v, ok: false, stage: 'probe', error: String(e && e.message || e).slice(0, 160) }); }
+  }
+  glFlags = null; throw new Error('WebGL failed with every setting tried');
+}
+
+// ---------- full pipeline on a real photograph ----------
+function five(pos) {
+  const mean = (a, b) => { let x = 0, y = 0; for (let i = a; i < b; i++) { x += pos[i].x; y += pos[i].y; } return [x / (b - a), y / (b - a)]; };
+  return [mean(36, 42), mean(42, 48), [pos[30].x, pos[30].y], [pos[48].x, pos[48].y], [pos[54].x, pos[54].y]];
+}
+function inverseSimilarity(src, dst) {   // least-squares similarity src->dst, returned inverted (dst->src) for tf.image.transform
+  const n = src.length; let mx = 0, my = 0, ux = 0, uy = 0;
+  for (let i = 0; i < n; i++) { mx += src[i][0]; my += src[i][1]; ux += dst[i][0]; uy += dst[i][1]; }
+  mx /= n; my /= n; ux /= n; uy /= n; let a = 0, b = 0, d = 0;
+  for (let i = 0; i < n; i++) { const x = src[i][0] - mx, y = src[i][1] - my, u = dst[i][0] - ux, v = dst[i][1] - uy; a += x * u + y * v; b += x * v - y * u; d += x * x + y * y; }
+  a /= d; b /= d; const tx = ux - (a * mx - b * my), ty = uy - (b * mx + a * my), k = a * a + b * b;
+  return [a / k, b / k, -(a * tx + b * ty) / k, -b / k, a / k, (b * tx - a * ty) / k, 0, 0];
+}
+async function decodeBlob(blob) {
+  if (self.createImageBitmap) { try { return await createImageBitmap(blob); } catch (e) {} }
+  const u = URL.createObjectURL(blob); const im = new Image(); im.src = u; try { await im.decode(); } finally { URL.revokeObjectURL(u); } return im;
+}
+// photo -> decoded image -> tensor -> faces -> landmarks -> aligned 112x112 crop -> 512-D descriptor read back, for every face
+async function runPipeline(blob, det, mbf, keep) {
+  const tf = faceapi.tf; const N = nets(); const t0 = performance.now();
+  const bmp = await decodeBlob(blob); const t1 = performance.now();
+  const x = tf.tidy(() => tf.browser.fromPixels(bmp).toFloat().expandDims(0)); const t2 = performance.now();
+  try { bmp.close && bmp.close(); } catch (e) {}
+  let dets, tl = 0, td = 0; const descs = [];
+  try {
+    dets = det === 'tiny' ? await N.tinyFaceDetector.locateFaces(x, new faceapi.TinyFaceDetectorOptions({ inputSize: 416, scoreThreshold: 0.5 }))
+                          : await N.ssdMobilenetv1.locateFaces(x, new faceapi.SsdMobilenetv1Options({ minConfidence: 0.5 }));
+    const t3 = performance.now();
+    const lmNet = det === 'tiny' ? N.faceLandmark68TinyNet : N.faceLandmark68Net;
+    for (const d of dets) {
+      const s = performance.now();
+      const crops = await faceapi.extractFaceTensors(x, [d]);
+      let lm; try { lm = (await lmNet.detectLandmarks(crops[0])).shiftBy(d.box.x, d.box.y); } finally { crops.forEach(c => c.dispose()); }
+      const s2 = performance.now(); tl += s2 - s;
+      const tv = inverseSimilarity(five(lm.positions), ARCFACE);
+      const e = tf.tidy(() => mbf.forward(tf.image.transform(x, tf.tensor2d([tv]), 'bilinear', 'constant', 0, [112, 112])));
+      const v = await e.data(); e.dispose(); if (keep) descs.push(Array.from(v.slice(0, 8)).map(z => +z.toFixed(4)));
+      td += performance.now() - s2;
+    }
+    const t4 = performance.now();
+    return { n: dets.length, decode: r1(t1 - t0), tensor: r1(t2 - t1), detect: r1(t3 - t2), landmarks: r1(tl), align_desc: r1(td), total: r1(t4 - t0), ...(keep ? { desc8: descs } : {}) };
+  } finally { x.dispose(); }
+}
+
+async function photoTest(det, rep, passes = 3) {
+  const mbf = await useWebGL(rep);
+  const out = { detector: det, pipeline: det === 'tiny' ? 'C2 MobileFaceNet + Tiny' : 'C2 MobileFaceNet + SSD', passes, runs: [] };
+  const order = PHOTOS.map((p, i) => i);
+  for (let pass = 1; pass <= passes; pass++) {
+    for (let k = 0; k < order.length; k++) {
+      if (stopFlag) { out.stopped = true; return out; }
+      const p = PHOTOS[order[(k + (pass - 1) * 7) % order.length]];
+      status(`Test ${det === 'tiny' ? 2 : 3}: pass ${pass} of ${passes}, photo ${k + 1} of ${order.length}…`);
+      tick();
+      try { const r = await runPipeline(blobOf(p.f), det, mbf, pass === passes); out.runs.push({ pass, photo: p.id, ...r }); }
+      catch (e) { out.runs.push({ pass, photo: p.id, error: String(e && e.message || e).slice(0, 160) }); }
+      await sleep(0);
+    }
+  }
+  out.tensors_after = faceapi.tf.memory().numTensors;
+  return out;
+}
+
+async function bigPhotoTest() {
+  const blob = blobOf(BIG_PHOTO); const out = { bytes: blob.size };
+  const timeN = async (fn, n = 5, warm = 1) => { for (let i = 0; i < warm; i++) await fn(); const t = []; for (let i = 0; i < n; i++) { const s = performance.now(); await fn(); t.push(performance.now() - s); await sleep(0); } return stats(t); };
+  const cases = {
+    decode_full: async () => { const b = await decodeBlob(blob); out.size = [b.width || b.naturalWidth, b.height || b.naturalHeight]; try { b.close && b.close(); } catch (e) {} },
+    decode_resize_640: async () => { const b = await createImageBitmap(blob, { resizeWidth: 640, resizeQuality: 'medium' }); b.close(); },
+    decode_then_canvas_640: async () => { const b = await decodeBlob(blob); const w = b.width || b.naturalWidth, h = b.height || b.naturalHeight; const c = document.createElement('canvas'); c.width = 640; c.height = Math.round(640 * h / w); c.getContext('2d').drawImage(b, 0, 0, c.width, c.height); try { b.close && b.close(); } catch (e) {} },
+  };
+  for (const [k, fn] of Object.entries(cases)) { status(`Test 4: ${k}…`); try { out[k] = await timeN(fn); } catch (e) { out[k] = { error: String(e && e.message || e).slice(0, 160) }; } }
+  return out;
+}
+
+async function battery() { try { if (!navigator.getBattery) return null; const b = await navigator.getBattery(); return { level: b.level, charging: b.charging, at: new Date().toISOString() }; } catch (e) { return { error: String(e && e.message || e).slice(0, 80) }; } }
+
+async function sustainedTest(rep, minutes = 10) {
+  const mbf = await useWebGL(rep); const blob = blobOf(SUSTAINED_PHOTO);
+  const out = { minutes, pipeline: 'C2 MobileFaceNet + Tiny', photo: 'p_sustained', battery_start: await battery(), iterations: [] };
+  const dur = minutes * 60000; const t0 = performance.now();
+  while (performance.now() - t0 < dur) {
+    if (stopFlag) { out.stopped = true; break; }
+    try { const r = await runPipeline(blob, 'tiny', mbf, false); out.iterations.push([r1((performance.now() - t0) / 1000), r.total, r.n]); }
+    catch (e) { out.iterations.push([r1((performance.now() - t0) / 1000), null, -1]); out.error = String(e && e.message || e).slice(0, 160); }
+    const el = (performance.now() - t0) / 1000; status(`Test 6: ${Math.floor(el / 60)} min ${Math.floor(el % 60)} s of ${minutes} min, ${out.iterations.length} runs…`);
+    $('prog').value = Math.min(1, progBase + progStep * el / (minutes * 60));
+    await sleep(0);
+  }
+  out.battery_end = await battery(); out.elapsed_s = r1((performance.now() - t0) / 1000);
+  out.per_minute = [];
+  for (let m = 0; m < Math.ceil(out.elapsed_s / 60); m++) { const v = out.iterations.filter(r => r[0] > m * 60 && r[0] <= (m + 1) * 60 && r[1] != null).map(r => r[1]); out.per_minute.push({ minute: m + 1, ...stats(v) }); }
+  out.overall = stats(out.iterations.filter(r => r[1] != null).slice(5).map(r => r[1]));
+  return out;
+}
+
+async function loadScript(src) { return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('could not load ' + src)); document.head.appendChild(s); }); }
+async function prepWebGPU() {
+  if (!navigator.gpu) return 'WebGPU not offered by this browser';
+  try { const ad = await navigator.gpu.requestAdapter(); if (!ad) return 'WebGPU: no graphics adapter'; } catch (e) { return 'WebGPU adapter request failed: ' + String(e && e.message || e).slice(0, 100); }
+  if (!faceapi.tf.engine().registryFactory.webgpu) {
+    const shim = {}; for (const k in faceapi.tf) { try { shim[k] = faceapi.tf[k]; } catch (e) {} } window.tf = shim;   // the backend's UMD build registers itself into this TensorFlow.js
+    let last = null; for (const u of WEBGPU_URLS) { try { await loadScript(u); last = null; break; } catch (e) { last = e; } }
+    if (last) return 'could not load the WebGPU backend';
+    if (!faceapi.tf.engine().registryFactory.webgpu) return 'WebGPU backend did not register';
+  }
+  return null;
+}
+async function prepWasm() {
+  try { await WebAssembly.compile(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0])); } catch (e) { return 'WebAssembly blocked here: ' + String(e && e.message || e).slice(0, 100); }
+  try { const r = await fetch(WASM_FILES['tfjs-backend-wasm-simd.wasm']); if (!r.ok) return 'WebAssembly engine files not installed in this page version'; await r.arrayBuffer(); } catch (e) { return 'WebAssembly engine files not installed in this page version'; }
+  if (!wasmPathsSet) return 'WebAssembly engine could not be pointed at its files';
+  return null;
+}
+
+// ---------- rendering ----------
+const fmtS = (ms) => ms == null || !isFinite(ms) ? '–' : (ms / 1000).toFixed(2) + ' s';
+function novFor(phone) { const p = phone.toLowerCase(); for (const [k, v] of Object.entries(NOVEMBER)) if (p.includes(k) || p.replace(/\s+/g, '').includes(k.replace(/\s+/g, ''))) return v; return null; }
+function predicted(rep, det) {
+  const b = (rep.test1 || {}).backends && rep.test1.backends.find(x => x.backend === 'webgl' && !x.error); if (!b) return null; const m = (k) => b.stages[k].median;
+  return det === 'tiny' ? { det: m('tiny_detect_416'), face: m('landmarks68_tiny') + m('c2_align_112') + m('c2_descriptor') }
+                        : { det: m('ssd_detect_640x480'), face: m('landmarks68') + m('c2_align_112') + m('c2_descriptor') };
+}
+function perFaceTable(b, nov) {
+  const lim = 2000; const rows = [];
+  for (const [k, label] of [['c1_ssd', 'C1 face-api.js, SSD'], ['c2_ssd', 'C2 MobileFaceNet, SSD'], ['c1_tiny', 'C1 face-api.js, Tiny'], ['c2_tiny', 'C2 MobileFaceNet, Tiny']]) {
+    const v = b.per_face_ms[k]; const cls = v == null ? '' : v <= lim ? 'ok' : (v <= 2 * lim ? 'warn' : 'bad');
+    rows.push(`<tr><td>${label}</td><td class="num">${fmtS(v)}</td>${nov ? `<td class="num">${nov[k] != null ? fmtS(nov[k]) : '–'}</td>` : ''}<td>${v == null ? '' : `<span class="pill ${cls}">${v <= lim ? 'within 2 s' : 'over 2 s'}</span>`}</td></tr>`);
+  }
+  return `<div class="tablewrap"><table><tr><th>Pipeline</th><th class="num">Per face</th>${nov ? '<th class="num">November</th>' : ''}<th>2 s limit</th></tr>${rows.join('')}</table></div>`;
+}
+function render(rep) {
+  const h = []; const nov = novFor(rep.phone || '');
+  if (rep.download && rep.download.total_bytes) h.push(`<p>Downloaded ${(rep.download.total_bytes / 1e6).toFixed(1)}&nbsp;MB in ${(rep.download.total_ms / 1000).toFixed(1)}&nbsp;s. Graphics: ${esc(rep.device.gpu)}.</p>`);
+  if (rep.test1) { h.push('<h3>1. November test again (graphics chip)</h3>');
+    for (const b of rep.test1.backends) h.push(b.error ? `<p class="bad">${esc(b.error)}</p>` : perFaceTable(b, nov) + `<p class="muted">First inference ${fmtS(b.first_inference_ms)}. Medians of 10 runs after 2 warm-ups.</p>`); }
+  for (const [key, num] of [['test2', 2], ['test3', 3]]) { const t = rep[key]; if (!t) continue;
+    h.push(`<h3>${num}. Real photographs: ${esc(t.pipeline)}</h3>`); if (t.error) { h.push(`<p class="bad">${esc(t.error)}</p>`); continue; }
+    const pr = predicted(rep, t.detector); const runs = t.runs.filter(r => r.pass > 1 && r.total != null); const groups = {};
+    for (const r of runs) (groups[r.n] = groups[r.n] || []).push(r.total);
+    const rows = Object.keys(groups).map(Number).sort((a, b) => a - b).map(n => { const s = stats(groups[n]); return `<tr><td class="num">${n}</td><td class="num">${s.n}</td><td class="num">${fmtS(s.median)}</td><td class="num">${fmtS(s.p95)}</td>${pr ? `<td class="num">${fmtS(pr.det + n * pr.face)}</td>` : ''}</tr>`; });
+    h.push(`<div class="tablewrap"><table><tr><th class="num">Faces found</th><th class="num">Runs</th><th class="num">Median</th><th class="num">95th pct</th>${pr ? '<th class="num">Model (Eq. 1)</th>' : ''}</tr>${rows.join('')}</table></div><p class="muted">Whole photo, from compressed file to the last descriptor; passes 2–3 (pass 1 is a warm-up).${t.stopped ? ' Stopped early.' : ''}</p>`); }
+  if (rep.test4) { const t = rep.test4; h.push('<h3>4. Camera-size photo (12 MP)</h3>');
+    h.push(`<div class="tablewrap"><table><tr><th>Step</th><th class="num">Median</th></tr>${['decode_full', 'decode_resize_640', 'decode_then_canvas_640'].map(k => `<tr><td>${k.replace(/_/g, ' ')}</td><td class="num">${t[k] && t[k].median != null ? fmtS(t[k].median) : esc((t[k] && t[k].error) ? 'not supported' : '–')}</td></tr>`).join('')}</table></div>`); }
+  if (rep.test5) { h.push('<h3>5. Other engines</h3>');
+    for (const b of rep.test5) { h.push(`<p><strong>${b.backend === 'webgpu' ? 'WebGPU' : 'WebAssembly'}</strong>${b.error ? `: <span class="muted">${esc(b.error)}</span>` : ''}</p>`); if (!b.error) h.push(perFaceTable(b, null)); } }
+  if (rep.test6) { const t = rep.test6; h.push('<h3>6. Sustained run</h3>');
+    if (t.error && !t.iterations) h.push(`<p class="bad">${esc(t.error)}</p>`);
+    else { const pm = t.per_minute || []; const f = pm[0], l = pm[pm.length - 1];
+      h.push(`<p>${t.iterations.length} runs in ${(t.elapsed_s / 60).toFixed(1)} min. Median ${fmtS(t.overall && t.overall.median)}, 95th percentile ${fmtS(t.overall && t.overall.p95)}, 99th ${fmtS(t.overall && t.overall.p99)}.${f && l ? ` First minute median ${fmtS(f.median)}, last minute ${fmtS(l.median)}.` : ''}${t.battery_start && t.battery_end && t.battery_start.level != null ? ` Battery ${Math.round(t.battery_start.level * 100)}% → ${Math.round(t.battery_end.level * 100)}%${t.battery_start.charging ? ' (charging)' : ''}.` : ''}</p>`); } }
+  if (rep.hidden_events && rep.hidden_events.length) h.push(`<p class="warn">The page left the screen ${rep.hidden_events.length} time(s); timings around then may be slower.</p>`);
+  $('summary').innerHTML = h.join('');
+  $('results').hidden = false; $('json').value = JSON.stringify(rep); $('sendbox').hidden = false;
+}
+function persist(rep) { try { localStorage.setItem('e7v2_last', JSON.stringify(rep)); } catch (e) {} }
+
+// ---------- run ----------
+let stopFlag = false, progBase = 0, progStep = 0, ticks = 0, tickTotal = 1;
+function tick() { ticks++; $('prog').value = Math.min(1, progBase + progStep * ticks / tickTotal); }
+let currentRep = null;
+document.addEventListener('visibilitychange', () => {
+  if (!currentRep) return;
+  if (document.hidden) (currentRep.hidden_events = currentRep.hidden_events || []).push({ at: new Date().toISOString(), during: currentRep.stageNow || null });
+  else if (wakeLock === 'released') requestWake();
+});
+let wakeLock = null;
+async function requestWake() { try { const l = await navigator.wakeLock?.request('screen'); if (l) { wakeLock = l; l.addEventListener('release', () => { wakeLock = 'released'; }); } } catch (e) {} }
+
+$('run').onclick = async () => {
+  const phone = $('phone').value.trim(); const tier = $('tier').value;
+  if (!phone || !tier) { status('Enter the phone model and choose its price range first.'); (phone ? $('tier') : $('phone')).focus(); return; }
+  const sel = [1, 2, 3, 4, 5, 6].filter(i => $('t' + i).checked); if (!sel.length) { status('Tick at least one test.'); return; }
+  if (!window.faceapi) { status('The face-recognition library did not load. Check the connection and reload the page.'); return; }
+  $('run').disabled = true; $('stop').disabled = false; stopFlag = false; await requestWake();
+  const rep = currentRep = { page: PAGE_VERSION, phone, tier, tests: sel, started: new Date().toISOString(),
+    device: { userAgent: navigator.userAgent, cores: navigator.hardwareConcurrency || null, deviceMemoryGB: navigator.deviceMemory || null,
+              gpu: gpuInfo(), webgpu: !!navigator.gpu, screen: `${screen.width}x${screen.height}@${devicePixelRatio}`, connection: navigator.connection ? { type: navigator.connection.effectiveType, downlinkMbps: navigator.connection.downlink } : null },
+    tfjs: faceapi.tf.version.tfjs, faceapi: faceapi.version, download: { files: {} } };
+  $('prog').hidden = false; $('prog').value = 0;
+  const weight = { 1: 4, 2: 2, 3: 8, 4: 1, 5: 5, 6: 10 }; const totalW = sel.reduce((s, i) => s + weight[i], 0) + 1;
+  const begin = (i, nTicks) => { progBase = $('prog').value; progStep = weight[i] / totalW; ticks = 0; tickTotal = nTicks || 1; };
+  try {
+    status('Downloading models and photos…'); let tb = 0; const tD = performance.now();
+    for (const [name, files] of Object.entries(FILES)) {
+      const s = performance.now(); let bytes = 0; for (const f of files) bytes += (await fetchBuf(f)).byteLength;
+      rep.download.files[name] = { bytes, ms: r1(performance.now() - s) }; tb += bytes; status(`Downloading models… ${(tb / 1e6).toFixed(1)} MB`);
+    }
+    rep.download.total_bytes = tb; rep.download.total_ms = r1(performance.now() - tD);   // models only, comparable with November
+    const sP = performance.now(); let pb = 0;
+    const need = [...(sel.some(i => i === 2 || i === 3) ? PHOTOS.map(p => p.f) : []), ...(sel.includes(4) ? [BIG_PHOTO] : []), ...(sel.includes(6) ? [SUSTAINED_PHOTO] : [])];
+    for (const f of need) { pb += (await fetchBuf(f)).byteLength; status(`Downloading photos… ${(pb / 1e6).toFixed(1)} MB`); }
+    rep.download.photos_bytes = pb; rep.download.photos_ms = r1(performance.now() - sP);
+    $('prog').value = 1 / totalW;
+    if (sel.includes(1)) {
+      begin(1); rep.test1 = { backends: [], webgl_attempts: [] };
+      for (const v of GL_VARIANTS) {
+        try {
+          if (rep.test1.webgl_attempts.length) resetWebGL(v);
+          const r = await benchBackend('webgl', rep); r.flags = v; rep.test1.backends.push(r); rep.test1.webgl_attempts.push({ flags: v, ok: true }); glFlags = v; break;
+        } catch (e) { rep.test1.webgl_attempts.push({ flags: v, ok: false, stage: rep.stageNow, error: String(e && e.message || e).slice(0, 160) }); }
+      }
+      if (!rep.test1.backends.length) { rep.test1.backends.push({ backend: 'webgl', error: 'WebGL failed with every setting tried' }); glFlags = null; }
+      persist(rep); render(rep); $('prog').value = progBase + progStep;
+    }
+    for (const [i, det, key] of [[2, 'tiny', 'test2'], [3, 'ssd', 'test3']]) {
+      if (!sel.includes(i) || stopFlag) continue;
+      begin(i, PHOTOS.length * 3); rep.stageNow = key;
+      try { rep[key] = await photoTest(det, rep); } catch (e) { rep[key] = { pipeline: det, error: String(e && e.message || e).slice(0, 160) }; }
+      persist(rep); render(rep);
+    }
+    if (sel.includes(4) && !stopFlag) { begin(4); rep.stageNow = 'test4'; try { rep.test4 = await bigPhotoTest(); } catch (e) { rep.test4 = { error: String(e && e.message || e).slice(0, 160) }; } persist(rep); render(rep); $('prog').value = progBase + progStep; }
+    if (sel.includes(5) && !stopFlag) {
+      begin(5); rep.test5 = [];
+      for (const b of ['webgpu', 'wasm']) {
+        if (stopFlag) break;
+        const why = b === 'webgpu' ? await prepWebGPU() : await prepWasm();
+        if (why) { rep.test5.push({ backend: b, error: why }); continue; }
+        try { const r = await benchBackend(b, rep, true); rep.test5.push(r); } catch (e) { rep.test5.push({ backend: b, error: String(e && e.message || e).slice(0, 160), stage: rep.stageNow }); }
+        persist(rep); render(rep);
+      }
+      disposeModels(); $('prog').value = progBase + progStep;
+    }
+    if (sel.includes(6) && !stopFlag) { begin(6); rep.stageNow = 'test6'; try { rep.test6 = await sustainedTest(rep); } catch (e) { rep.test6 = { error: String(e && e.message || e).slice(0, 160) }; } persist(rep); }
+    rep.finished = new Date().toISOString(); if (stopFlag) rep.stopped_by_user = true;
+    persist(rep); render(rep); $('prog').value = 1;
+    status(stopFlag ? 'Stopped. What was measured is below; send it to Claude.' : 'Finished. Save or copy the results below and send them to Claude.');
+  } catch (e) {
+    rep.error = String(e && e.message || e); rep.diag = { href: location.href, base: document.baseURI, fetchLog: fetchLog.slice(0, 12) };
+    persist(rep); render(rep); status('Stopped: ' + rep.error + '. Send what was measured, or reload and try again.');
+  } finally { $('run').disabled = false; $('stop').disabled = true; try { wakeLock && wakeLock !== 'released' && wakeLock.release(); } catch (e) {} wakeLock = null; currentRep = null; }
+};
+$('stop').onclick = () => { stopFlag = true; $('stop').disabled = true; status('Stopping after the current step…'); };
+$('copy').onclick = () => {
+  const t = $('json'); if (!navigator.clipboard) { t.focus(); t.select(); $('copied').textContent = 'Selected. Use your phone’s Copy.'; return; }
+  navigator.clipboard.writeText(t.value).then(() => { $('copied').textContent = 'Copied.'; },
+    () => { t.focus(); t.select(); $('copied').textContent = 'Selected. Use your phone’s Copy.'; });
+};
+let downloads = null;
+$('save').onclick = async () => {
+  if (!downloads) return; let rep = {}; try { rep = JSON.parse($('json').value); } catch (e) {}
+  const name = 'e7v2_' + String(rep.phone || 'phone').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') + '_' + String(rep.started || '').slice(0, 10) + '.json';
+  try { await downloads.save({ filename: name, data: $('json').value }); $('copied').textContent = 'Saved.'; }
+  catch (e) { const c = e && e.code; if (c === 'declined') $('copied').textContent = 'Not saved.'; else if (c === 'host_unavailable' || c === 'unavailable') { $('save').hidden = true; $('copied').textContent = 'Saving is not possible here; use Copy results.'; } else $('copied').textContent = 'Could not save; use Copy results.'; }
+};
+(async () => { try { if (window.claude && claude.use) { downloads = await claude.use('downloads'); if (downloads) $('save').hidden = false; } } catch (e) {} })();
+try { if (localStorage.getItem('e7v2_last')) $('resume').hidden = false; } catch (e) {}
+$('showlast').onclick = () => { try { render(JSON.parse(localStorage.getItem('e7v2_last'))); $('results').scrollIntoView(); } catch (e) { status('No saved results.'); } };
+let wasmPathsSet = false;   // must be set before TensorFlow.js first starts its WebAssembly engine
+function setWasm() { if (wasmPathsSet || !window.faceapi) return; try { const abs = {}; for (const [k, v] of Object.entries(WASM_FILES)) abs[k] = new URL(v, document.baseURI).href; faceapi.tf.setWasmPaths(abs); wasmPathsSet = true; } catch (e) {} }
+setWasm();
+status(window.faceapi ? 'Ready.' : 'Loading the face-recognition library…');
+window.addEventListener('load', () => { setWasm(); if (window.faceapi) status('Ready.'); else status('The face-recognition library did not load. Check the connection and reload the page.'); });
+</script>

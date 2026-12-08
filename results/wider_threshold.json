@@ -1,0 +1,56 @@
+{
+ "ssd": {
+  "0.5": {
+   "per_image": 4.1525108493490395,
+   "unmatched_per_image": 0.43552386856788594,
+   "unmatched_share": 0.10488205434458048
+  },
+  "0.4": {
+   "per_image": 5.0108493490390575,
+   "unmatched_per_image": 0.78735275883447,
+   "unmatched_share": 0.15712960098979276
+  },
+  "0.3": {
+   "per_image": 6.249845009299442,
+   "unmatched_per_image": 1.4283942963422194,
+   "unmatched_share": 0.22854875508382105
+  },
+  "0.2": {
+   "per_image": 8.716986980781153,
+   "unmatched_per_image": 3.022628642281463,
+   "unmatched_share": 0.34675153799651504
+  },
+  "0.1": {
+   "per_image": 17.53130812151271,
+   "unmatched_per_image": 9.940173589584624,
+   "unmatched_share": 0.566995544239338
+  }
+ },
+ "tiny416": {
+  "0.5": {
+   "per_image": 0.6596404215747055,
+   "unmatched_per_image": 0.02262864228146311,
+   "unmatched_share": 0.03430451127819549
+  },
+  "0.4": {
+   "per_image": 0.7802231866088035,
+   "unmatched_per_image": 0.05083694978301302,
+   "unmatched_share": 0.06515693285657528
+  },
+  "0.3": {
+   "per_image": 0.930874147551147,
+   "unmatched_per_image": 0.10043397396156231,
+   "unmatched_share": 0.10789210789210789
+  },
+  "0.2": {
+   "per_image": 1.1738995660260385,
+   "unmatched_per_image": 0.22008679479231247,
+   "unmatched_share": 0.1874834961711117
+  },
+  "0.1": {
+   "per_image": 1.750154990700558,
+   "unmatched_per_image": 0.6050836949783013,
+   "unmatched_share": 0.3457314913212894
+  }
+ }
+}

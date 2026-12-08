@@ -1,0 +1,439 @@
+{
+ "Symphony Z30": {
+  "date": "2026-12-05",
+  "test1_pf": {
+   "c1_ssd": 2188.4,
+   "c2_ssd": 2212.7,
+   "c1_tiny": 863.3,
+   "c2_tiny": 887.6
+  },
+  "nov_pf": {
+   "c1_ssd": 2197.5,
+   "c2_ssd": 2219.8,
+   "c1_tiny": 859.9,
+   "c2_tiny": 882.2
+  },
+  "first_webgl_ms": 44461.4,
+  "test1_change_pct": {
+   "c1_ssd": -0.4,
+   "c2_ssd": -0.3,
+   "c1_tiny": 0.4,
+   "c2_tiny": 0.6
+  },
+  "tiny": {
+   "T_det": 440.4,
+   "T_face": 447.20000000000005,
+   "fit_a": 455.7,
+   "fit_b": 494.9,
+   "ratio_med": 1.0352,
+   "ratio_min": 0.92,
+   "ratio_max": 1.44,
+   "one_face_med_s": 0.93,
+   "nmax_eq1": 3,
+   "nmax_fit": 3,
+   "decode_med_ms": 23.5,
+   "first_pass_extra_med_s": 0.96,
+   "first_pass_extra_max_s": 4.21,
+   "faces": 55,
+   "n_range": [
+    0,
+    8
+   ],
+   "max_photo_s": 5.14
+  },
+  "ssd": {
+   "T_det": 1688.2,
+   "T_face": 524.5,
+   "fit_a": 1711.2,
+   "fit_b": 564.9,
+   "ratio_med": 1.0506,
+   "ratio_min": 0.99,
+   "ratio_max": 1.19,
+   "one_face_med_s": 2.3,
+   "nmax_eq1": 0,
+   "nmax_fit": 0,
+   "decode_med_ms": 28.7,
+   "first_pass_extra_med_s": 2.62,
+   "first_pass_extra_max_s": 5.7,
+   "faces": 223,
+   "n_range": [
+    1,
+    20
+   ],
+   "max_photo_s": 14.5
+  },
+  "decode12mp_ms": {
+   "decode_full": 286.9,
+   "decode_resize_640": 439.6,
+   "decode_then_canvas_640": 275.9
+  },
+  "engines": {
+   "webgpu": {
+    "error": "WebGPU: no graphics adapter",
+    "stage": null
+   },
+   "wasm": {
+    "error": "memory access out of bounds",
+    "stage": "wasm: c2_descriptor"
+   }
+  },
+  "sustained": {
+   "runs": 595,
+   "median_s": 0.994,
+   "p95_s": 1.113,
+   "p99_s": 1.177,
+   "max_s": 1.331,
+   "minute_medians_s": [
+    1.005,
+    0.99,
+    0.993,
+    0.933,
+    1.002,
+    0.987,
+    1.012,
+    0.969,
+    1.016,
+    1.001
+   ],
+   "battery": [
+    0.74,
+    0.63
+   ]
+  }
+ },
+ "Redmi Note 12": {
+  "date": "2026-12-07",
+  "test1_pf": {
+   "c1_ssd": 696.6,
+   "c2_ssd": 719.5,
+   "c1_tiny": 320,
+   "c2_tiny": 342.9
+  },
+  "nov_pf": {
+   "c1_ssd": 698.2,
+   "c2_ssd": 723.3,
+   "c1_tiny": 316
+  },
+  "first_webgl_ms": 17885.8,
+  "test1_change_pct": {
+   "c1_ssd": -0.2,
+   "c2_ssd": -0.5,
+   "c1_tiny": 1.3
+  },
+  "tiny": {
+   "T_det": 192.8,
+   "T_face": 150.1,
+   "fit_a": 221.4,
+   "fit_b": 126.6,
+   "ratio_med": 0.9927,
+   "ratio_min": 0.87,
+   "ratio_max": 1.24,
+   "one_face_med_s": 0.35,
+   "nmax_eq1": 12,
+   "nmax_fit": 14,
+   "decode_med_ms": 17.1,
+   "first_pass_extra_med_s": 1.02,
+   "first_pass_extra_max_s": 4.21,
+   "faces": 55,
+   "n_range": [
+    0,
+    8
+   ],
+   "max_photo_s": 1.23
+  },
+  "ssd": {
+   "T_det": 571,
+   "T_face": 148.5,
+   "fit_a": 585.8,
+   "fit_b": 151.0,
+   "ratio_med": 1.0009,
+   "ratio_min": 0.95,
+   "ratio_max": 1.27,
+   "one_face_med_s": 0.74,
+   "nmax_eq1": 9,
+   "nmax_fit": 9,
+   "decode_med_ms": 16.7,
+   "first_pass_extra_med_s": 2.55,
+   "first_pass_extra_max_s": 5.52,
+   "faces": 223,
+   "n_range": [
+    1,
+    20
+   ],
+   "max_photo_s": 3.76
+  },
+  "decode12mp_ms": {
+   "decode_full": 115.8,
+   "decode_resize_640": 161.4,
+   "decode_then_canvas_640": 103.4
+  },
+  "engines": {
+   "webgpu": {
+    "error": "backend not available",
+    "stage": null
+   },
+   "wasm": {
+    "per_face": {
+     "c1_ssd": 1225.2,
+     "c2_ssd": 1313.5,
+     "c1_tiny": 370,
+     "c2_tiny": 458.3
+    },
+    "first_ms": 1943.5,
+    "ratio_vs_webgl": {
+     "c1_ssd": 1.76,
+     "c2_ssd": 1.83,
+     "c1_tiny": 1.16,
+     "c2_tiny": 1.34
+    }
+   }
+  },
+  "sustained": {
+   "runs": 1633,
+   "median_s": 0.357,
+   "p95_s": 0.388,
+   "p99_s": 0.422,
+   "max_s": 0.523,
+   "minute_medians_s": [
+    0.356,
+    0.356,
+    0.358,
+    0.357,
+    0.358,
+    0.353,
+    0.354,
+    0.371,
+    0.369,
+    0.358
+   ],
+   "battery": [
+    0.49,
+    0.47
+   ]
+  }
+ },
+ "Honor X9b": {
+  "date": "2026-12-07",
+  "test1_pf": {
+   "c1_ssd": 339.1,
+   "c2_ssd": 363.3,
+   "c1_tiny": 192.8,
+   "c2_tiny": 217
+  },
+  "nov_pf": {
+   "c1_ssd": 340.4,
+   "c2_ssd": 372.3,
+   "c1_tiny": 189.3
+  },
+  "first_webgl_ms": 10214.9,
+  "test1_change_pct": {
+   "c1_ssd": -0.4,
+   "c2_ssd": -2.4,
+   "c1_tiny": 1.8
+  },
+  "tiny": {
+   "T_det": 126.7,
+   "T_face": 90.3,
+   "fit_a": 141.2,
+   "fit_b": 84.9,
+   "ratio_med": 1.0212,
+   "ratio_min": 0.86,
+   "ratio_max": 1.35,
+   "one_face_med_s": 0.23,
+   "nmax_eq1": 20,
+   "nmax_fit": 21,
+   "decode_med_ms": 15.9,
+   "first_pass_extra_med_s": 0.34,
+   "first_pass_extra_max_s": 1.22,
+   "faces": 55,
+   "n_range": [
+    0,
+    8
+   ],
+   "max_photo_s": 0.87
+  },
+  "ssd": {
+   "T_det": 271.7,
+   "T_face": 91.6,
+   "fit_a": 243.3,
+   "fit_b": 94.8,
+   "ratio_med": 0.9944,
+   "ratio_min": 0.91,
+   "ratio_max": 1.06,
+   "one_face_med_s": 0.35,
+   "nmax_eq1": 18,
+   "nmax_fit": 18,
+   "decode_med_ms": 17.4,
+   "first_pass_extra_med_s": 0.82,
+   "first_pass_extra_max_s": 1.77,
+   "faces": 223,
+   "n_range": [
+    1,
+    20
+   ],
+   "max_photo_s": 2.21
+  },
+  "decode12mp_ms": {
+   "decode_full": 97.8,
+   "decode_resize_640": 116.7,
+   "decode_then_canvas_640": 90.7
+  },
+  "engines": {
+   "webgpu": {
+    "error": "backend not available",
+    "stage": null
+   },
+   "wasm": {
+    "per_face": {
+     "c1_ssd": 614.8,
+     "c2_ssd": 656.6,
+     "c1_tiny": 169.7,
+     "c2_tiny": 211.5
+    },
+    "first_ms": 1001.1,
+    "ratio_vs_webgl": {
+     "c1_ssd": 1.81,
+     "c2_ssd": 1.81,
+     "c1_tiny": 0.88,
+     "c2_tiny": 0.97
+    }
+   }
+  },
+  "sustained": {
+   "runs": 2441,
+   "median_s": 0.238,
+   "p95_s": 0.261,
+   "p99_s": 0.271,
+   "max_s": 0.29,
+   "minute_medians_s": [
+    0.238,
+    0.237,
+    0.237,
+    0.24,
+    0.237,
+    0.238,
+    0.238,
+    0.237,
+    0.238,
+    0.238
+   ],
+   "battery": [
+    0.46,
+    0.45
+   ]
+  }
+ },
+ "iPhone 14 Pro": {
+  "date": "2026-12-07",
+  "test1_pf": {
+   "c1_ssd": 98,
+   "c2_ssd": 106,
+   "c1_tiny": 71.5,
+   "c2_tiny": 79.5
+  },
+  "nov_pf": {
+   "c1_ssd": 94.5,
+   "c2_ssd": 102.5,
+   "c1_tiny": 72,
+   "c2_tiny": 80
+  },
+  "first_webgl_ms": 31755,
+  "test1_change_pct": {
+   "c1_ssd": 3.7,
+   "c2_ssd": 3.4,
+   "c1_tiny": -0.7,
+   "c2_tiny": -0.6
+  },
+  "tiny": {
+   "T_det": 46.5,
+   "T_face": 33,
+   "fit_a": 44.7,
+   "fit_b": 29.4,
+   "ratio_med": 0.9099,
+   "ratio_min": 0.67,
+   "ratio_max": 1.14,
+   "one_face_med_s": 0.07,
+   "nmax_eq1": 59,
+   "nmax_fit": 66,
+   "decode_med_ms": 5.0,
+   "first_pass_extra_med_s": 0.82,
+   "first_pass_extra_max_s": 3.16,
+   "faces": 53,
+   "n_range": [
+    0,
+    7
+   ],
+   "max_photo_s": 0.24
+  },
+  "ssd": {
+   "T_det": 65,
+   "T_face": 41,
+   "fit_a": 61.7,
+   "fit_b": 30.1,
+   "ratio_med": 0.7655,
+   "ratio_min": 0.74,
+   "ratio_max": 0.96,
+   "one_face_med_s": 0.09,
+   "nmax_eq1": 47,
+   "nmax_fit": 64,
+   "decode_med_ms": 4.0,
+   "first_pass_extra_med_s": 2.19,
+   "first_pass_extra_max_s": 4.31,
+   "faces": 222,
+   "n_range": [
+    1,
+    20
+   ],
+   "max_photo_s": 0.66
+  },
+  "decode12mp_ms": {
+   "decode_full": 67,
+   "decode_resize_640": 47,
+   "decode_then_canvas_640": 48
+  },
+  "engines": {
+   "webgpu": {
+    "error": "backend not available",
+    "stage": null
+   },
+   "wasm": {
+    "per_face": {
+     "c1_ssd": 179,
+     "c2_ssd": 187,
+     "c1_tiny": 64,
+     "c2_tiny": 72
+    },
+    "first_ms": 297,
+    "ratio_vs_webgl": {
+     "c1_ssd": 1.83,
+     "c2_ssd": 1.76,
+     "c1_tiny": 0.9,
+     "c2_tiny": 0.91
+    }
+   }
+  },
+  "sustained": {
+   "runs": 4423,
+   "median_s": 0.128,
+   "p95_s": 0.137,
+   "p99_s": 0.149,
+   "max_s": 0.217,
+   "minute_medians_s": [
+    0.128,
+    0.128,
+    0.128,
+    0.128,
+    0.128,
+    0.128,
+    0.128,
+    0.128,
+    0.128,
+    0.128
+   ],
+   "battery": [
+    null,
+    null
+   ]
+  }
+ }
+}

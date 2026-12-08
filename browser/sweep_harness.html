@@ -1,0 +1,42 @@
+<!doctype html><meta charset="utf-8"><title>headless face-api check</title>
+<script src="face-api.js"></script>
+<script>
+const tf = faceapi.tf;
+const pick = (dets, w, h) => { if (!dets.length) return null; let best = null, bd = 1e18;
+  for (const d of dets) { const b = d.detection.box, cx = b.x + b.width / 2 - w / 2, cy = b.y + b.height / 2 - h / 2, dd = cx * cx + cy * cy; if (dd < bd) { bd = dd; best = d; } } return best; };
+const pack = (d, n) => d ? { n, score: d.detection.score, box: [d.detection.box.x, d.detection.box.y, d.detection.box.width, d.detection.box.height],
+  lm: d.landmarks.positions.map(p => [Math.round(p.x * 100) / 100, Math.round(p.y * 100) / 100]), desc: Array.from(d.descriptor) } : { n: 0 };
+async function recog(input, w, h) {
+  const a = await faceapi.detectAllFaces(input, new faceapi.SsdMobilenetv1Options({ minConfidence: 0.5 })).withFaceLandmarks().withFaceDescriptors();
+  const b = await faceapi.detectAllFaces(input, new faceapi.TinyFaceDetectorOptions({ inputSize: 416, scoreThreshold: 0.5 })).withFaceLandmarks(true).withFaceDescriptors();
+  return { ssd: pack(pick(a, w, h), a.length), tiny: pack(pick(b, w, h), b.length) };
+}
+const loadImg = url => new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = url; });
+window.init = async (backend) => {
+  if (backend === 'wasm') tf.setWasmPaths({ 'tfjs-backend-wasm.wasm': new URL('tfjs/tfjs-backend-wasm.wasm', location.href).href, 'tfjs-backend-wasm-simd.wasm': new URL('tfjs/tfjs-backend-wasm-simd.wasm', location.href).href, 'tfjs-backend-wasm-threaded-simd.wasm': new URL('tfjs/tfjs-backend-wasm-threaded-simd.wasm', location.href).href });
+  await tf.setBackend(backend); await tf.ready();
+  for (const n of ['ssdMobilenetv1', 'tinyFaceDetector', 'faceLandmark68Net', 'faceLandmark68TinyNet', 'faceRecognitionNet']) await faceapi.nets[n].loadFromUri('model');
+  const gl = document.createElement('canvas').getContext('webgl2'); const dbg = gl && gl.getExtension('WEBGL_debug_renderer_info');
+  return { tfjs: tf.version.tfjs, backend: tf.getBackend(), gpu: dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : null, ua: navigator.userAgent };
+};
+window.runOne = async (path) => { const im = await loadImg('data/' + path.split('/').map(encodeURIComponent).join('/')); return { img: path, w: im.naturalWidth, h: im.naturalHeight, ...(await recog(im, im.naturalWidth, im.naturalHeight)) }; };
+// Threshold sweep: detect once at the lowest threshold; with greedy NMS the faces kept at a higher threshold t are exactly
+// those kept at the lowest threshold whose score is above t, so each t picks the centre-nearest face among them.
+const TS = [0.5, 0.4, 0.3, 0.2, 0.1];
+const full = (d) => ({ score: d.detection.score, box: [d.detection.box.x, d.detection.box.y, d.detection.box.width, d.detection.box.height],
+  lm: d.landmarks.positions.map(p => [Math.round(p.x * 100) / 100, Math.round(p.y * 100) / 100]), desc: Array.from(d.descriptor) });
+function sweep(all, w, h) {
+  const dets = [], idx = new Map(), pick = {}, n = {};
+  for (const t of TS) { const A = all.filter(d => d.detection.score > t); n[t] = A.length; const p = pick1(A, w, h);
+    if (!p) { pick[t] = -1; continue; } if (!idx.has(p)) { idx.set(p, dets.length); dets.push(full(p)); } pick[t] = idx.get(p); }
+  return { dets, pick, n, n_all: all.length };
+}
+const pick1 = (dets, w, h) => { if (!dets.length) return null; let best = null, bd = 1e18;
+  for (const d of dets) { const b = d.detection.box, cx = b.x + b.width / 2 - w / 2, cy = b.y + b.height / 2 - h / 2, dd = cx * cx + cy * cy; if (dd < bd) { bd = dd; best = d; } } return best; };
+window.runSweep = async (path) => {
+  const im = await loadImg('data/' + path.split('/').map(encodeURIComponent).join('/')); const w = im.naturalWidth, h = im.naturalHeight;
+  const a = await faceapi.detectAllFaces(im, new faceapi.SsdMobilenetv1Options({ minConfidence: 0.1, maxResults: 100 })).withFaceLandmarks().withFaceDescriptors();
+  const b = await faceapi.detectAllFaces(im, new faceapi.TinyFaceDetectorOptions({ inputSize: 416, scoreThreshold: 0.1 })).withFaceLandmarks(true).withFaceDescriptors();
+  return { img: path, w, h, ssd: sweep(a, w, h), tiny: sweep(b, w, h) };
+};
+</script>

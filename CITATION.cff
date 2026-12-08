@@ -6,10 +6,9 @@ authors:
   - family-names: "Robin"
     given-names: "Kazi Hassan"
     affiliation: "Department of Computer Science and Engineering, World University of Bangladesh"
-version: "1.0"
-date-released: "2026-12-02"
+version: "1.1"
+date-released: "2026-12-08"
 license: MIT
-doi: "10.5281/zenodo.24753040"
 repository-code: "https://github.com/khr-circle/browser-facerec-benchmark"
 abstract: "Code, browser pages and aggregate results for 'Browser-Based Face Recognition on Low-Cost Phones: Accuracy, Robustness and Reviewer Load in Open-Set Screening'."
 keywords:

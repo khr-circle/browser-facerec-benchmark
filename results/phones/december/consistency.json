@@ -1,0 +1,194 @@
+{
+ "note": "Face counts per photograph and pass compared with a reference run of page 2.0 in headless Chromium 158. The first eight descriptor values used for this check are not released.",
+ "phones": {
+  "Symphony Z30": {
+   "run": "symphony_z30_2026-12-05.json",
+   "count_mismatches_passes_2_3": []
+  },
+  "Redmi Note 12": {
+   "run": "redmi_note12_2026-12-07.json",
+   "count_mismatches_passes_2_3": []
+  },
+  "Honor X9b": {
+   "run": "honor_x9b_2026-12-07.json",
+   "count_mismatches_passes_2_3": []
+  },
+  "iPhone 14 Pro": {
+   "run": "iphone14pro_2026-12-07.json",
+   "count_mismatches_passes_2_3": [
+    {
+     "detector": "tiny",
+     "photo": "p11",
+     "pass": 2,
+     "faces": 6,
+     "reference": 7
+    },
+    {
+     "detector": "tiny",
+     "photo": "p05",
+     "pass": 2,
+     "faces": 7,
+     "reference": 8
+    },
+    {
+     "detector": "tiny",
+     "photo": "p05",
+     "pass": 3,
+     "faces": 7,
+     "reference": 8
+    },
+    {
+     "detector": "tiny",
+     "photo": "p11",
+     "pass": 3,
+     "faces": 6,
+     "reference": 7
+    },
+    {
+     "detector": "ssd",
+     "photo": "p20",
+     "pass": 2,
+     "faces": 18,
+     "reference": 17
+    },
+    {
+     "detector": "ssd",
+     "photo": "p21",
+     "pass": 2,
+     "faces": 19,
+     "reference": 20
+    },
+    {
+     "detector": "ssd",
+     "photo": "p06",
+     "pass": 2,
+     "faces": 19,
+     "reference": 20
+    },
+    {
+     "detector": "ssd",
+     "photo": "p20",
+     "pass": 3,
+     "faces": 18,
+     "reference": 17
+    },
+    {
+     "detector": "ssd",
+     "photo": "p21",
+     "pass": 3,
+     "faces": 19,
+     "reference": 20
+    },
+    {
+     "detector": "ssd",
+     "photo": "p06",
+     "pass": 3,
+     "faces": 19,
+     "reference": 20
+    }
+   ]
+  }
+ },
+ "reference_face_counts": {
+  "tiny": {
+   "p01": 0,
+   "p02": 4,
+   "p03": 5,
+   "p04": 3,
+   "p05": 8,
+   "p06": 0,
+   "p07": 0,
+   "p08": 2,
+   "p09": 1,
+   "p10": 2,
+   "p11": 7,
+   "p12": 5,
+   "p13": 0,
+   "p14": 0,
+   "p15": 0,
+   "p16": 2,
+   "p17": 0,
+   "p18": 4,
+   "p19": 1,
+   "p20": 5,
+   "p21": 0,
+   "p22": 0,
+   "p23": 4,
+   "p24": 2
+  },
+  "ssd": {
+   "p01": 13,
+   "p02": 4,
+   "p03": 6,
+   "p04": 4,
+   "p05": 12,
+   "p06": 20,
+   "p07": 15,
+   "p08": 2,
+   "p09": 3,
+   "p10": 1,
+   "p11": 8,
+   "p12": 7,
+   "p13": 14,
+   "p14": 20,
+   "p15": 5,
+   "p16": 2,
+   "p17": 4,
+   "p18": 11,
+   "p19": 9,
+   "p20": 17,
+   "p21": 20,
+   "p22": 15,
+   "p23": 10,
+   "p24": 1
+  }
+ },
+ "iphone_descriptor_deviation_and_lfw_sensitivity": {
+  "tiny": {
+   "faces": 40,
+   "one_minus_cos_median": 0.0028364799999999997,
+   "one_minus_cos_p90": 0.031762112000000016,
+   "elem_sd_median": 0.0033286633954186474
+  },
+  "ssd": {
+   "faces": 166,
+   "one_minus_cos_median": 0.005604,
+   "one_minus_cos_p90": 0.051697599999999996,
+   "elem_sd_median": 0.004678741818053225
+  },
+  "lfw_tiny": {
+   "base_tar": 0.7206666666666667,
+   "base_acc": 0.859,
+   "median": {
+    "elem_sd": 0.0033286633954186474,
+    "tar_mean": 0.7206499999999999,
+    "tar_sd": 7.264831572566989e-05,
+    "acc_mean": 0.8592000000000001
+   },
+   "p90": {
+    "elem_sd": 0.011138705041430986,
+    "tar_mean": 0.7202666666666666,
+    "tar_sd": 0.0007118052168020757,
+    "acc_mean": 0.8592083333333335
+   }
+  },
+  "lfw_ssd": {
+   "base_tar": 0.79,
+   "base_acc": 0.8936666666666667,
+   "median": {
+    "elem_sd": 0.004678741818053225,
+    "tar_mean": 0.7898666666666667,
+    "tar_sd": 0.00019436506316154002,
+    "acc_mean": 0.8938583333333334
+   },
+   "p90": {
+    "elem_sd": 0.01421069139767661,
+    "tar_mean": 0.7894666666666665,
+    "tar_sd": 0.0004876246279442676,
+    "acc_mean": 0.8940999999999999
+   }
+  }
+ },
+ "estimator_check": "{'images': 250, 'faces': 217, 'true_median': 0.00078, 'est_median': 0.00071, 'corr': 0.58}",
+ "excluded": "A Symphony Z30 run of 7 December 2026 is not released or used: its exported file had been altered after export."
+}
